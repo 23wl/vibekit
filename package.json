@@ -1,0 +1,13 @@
+{
+  "name": "vibekit",
+  "version": "1.0.0",
+  "description": "One toolkit for vibecoders: project health, code-change safety checks, and plain-English git explanations.",
+  "type": "module",
+  "bin": { "vibekit": "./bin/vibekit.js" },
+  "main": "./src/index.js",
+  "scripts": { "test": "node --test" },
+  "keywords": ["vibecoding", "developer-tools", "cli", "git", "project-health"],
+  "author": "23wl",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
