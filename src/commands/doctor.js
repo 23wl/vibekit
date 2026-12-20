@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 import { red, green, yellow, cyan, bold, dim } from "../lib/colors.js";
 
 function exists(p){try{return fs.existsSync(p);}catch{return false;}}
@@ -58,6 +59,70 @@ export function runDoctor(opts={}) {
   }
   walk(cwd,cwd);
   if (big.length) issues.push({ severity:"low", title:"Large files (>5MB)", fix:"Consider removing or compressing: " + big.join(", ") });
+
+  // Apply fixes automatically when --fix is passed.
+  if (opts.fix) {
+    const applied = [];
+    const run = (cmd) => { try { execSync(cmd, { cwd, stdio: "ignore" }); return true; } catch { return false; } };
+
+    if (!exists(pkgPath)) {
+      if (run("npm init -y")) applied.push("Created package.json");
+    }
+    const giPath = path.join(cwd, ".gitignore");
+    if (!exists(giPath)) {
+      fs.writeFileSync(giPath, "node_modules/\n.env\n*.log\n.DS_Store\n");
+      applied.push("Created .gitignore");
+    } else {
+      const gi = fs.readFileSync(giPath, "utf8");
+      if (!/\.env/m.test(gi)) {
+        fs.appendFileSync(giPath, "\n.env\n");
+        applied.push("Added .env to .gitignore");
+      }
+    }
+    const readmePath = path.join(cwd, "README.md");
+    if (!exists(readmePath)) {
+      fs.writeFileSync(readmePath, "# " + (pkg && pkg.name ? pkg.name : "Project") + "\n\nTODO: describe this project.\n");
+      applied.push("Created README.md");
+    }
+    const envPath = path.join(cwd, ".env");
+    const exPath = path.join(cwd, ".env.example");
+    if (exists(envPath) && !exists(exPath)) {
+      const envText = fs.readFileSync(envPath, "utf8");
+      const keys = envText.split(/\r?\n/).map((l) => l.split("=")[0].trim()).filter((k) => k && !k.startsWith("#"));
+      fs.writeFileSync(exPath, keys.map((k) => k + "=").join("\n") + "\n");
+      applied.push("Created .env.example from .env");
+    }
+    if (exists(envPath) && exists(exPath)) {
+      const env = fs.readFileSync(envPath, "utf8");
+      const ex = fs.readFileSync(exPath, "utf8");
+      const envKeys = new Set(env.split(/\r?\n/).map((l) => l.split("=")[0].trim()).filter((k) => k && !k.startsWith("#")));
+      const missing = ex.split(/\r?\n/).map((l) => l.split("=")[0].trim()).filter((k) => k && !k.startsWith("#") && !envKeys.has(k));
+      if (missing.length) {
+        const append = missing.map((k) => k + "=").join("\n") + "\n";
+        fs.appendFileSync(envPath, (env.endsWith("\n") ? "" : "\n") + append);
+        applied.push(`Added ${missing.length} missing key(s) to .env`);
+      }
+    }
+    if (pkg && pkg.main && !exists(path.join(cwd, pkg.main))) {
+      fs.writeFileSync(path.join(cwd, pkg.main), "");
+      applied.push(`Created missing entry file ${pkg.main}`);
+    }
+    if (pkg && !exists(path.join(cwd, "node_modules"))) {
+      if (run("npm install")) applied.push("Ran npm install");
+      else applied.push("npm install failed");
+    } else if (pkg && !hasLock) {
+      if (run("npm install")) applied.push("Ran npm install (lockfile)");
+    }
+
+    console.log(bold("vibekit doctor --fix"));
+    console.log(dim(cwd));
+    console.log("");
+    if (applied.length === 0) console.log(green("✔ Nothing to fix."));
+    else applied.forEach((a) => console.log(green("✔ " + a)));
+    console.log("");
+    process.exitCode = 0;
+    return { ok: true, issues, applied };
+  }
 
   console.log(bold("vibekit doctor"));
   console.log(dim(cwd));

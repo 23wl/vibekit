@@ -15,13 +15,15 @@ Commands:
 Options:
   --staged   check/explain staged changes
   --last     explain last commit
+  --fix      apply suggested fixes (doctor)
   --commit <sha>  explain a specific commit
   --cwd <dir>     project directory
+  --fix           apply suggested fixes (doctor)
   -h, --help      show help
   -v, --version   show version
 `;
 
-function parseArgs(argv){const o={_:[]};for(let i=0;i<argv.length;i++){const a=argv[i];if(a==="-h"||a==="--help")o.help=true;else if(a==="-v"||a==="--version")o.version=true;else if(a==="--staged")o.staged=true;else if(a==="--last")o.last=true;else if(a==="--commit")o.commit=argv[++i];else if(a==="--cwd")o.cwd=argv[++i];else o._.push(a);}return o;}
+function parseArgs(argv){const o={_:[]};for(let i=0;i<argv.length;i++){const a=argv[i];if(a==="-h"||a==="--help")o.help=true;else if(a==="-v"||a==="--version")o.version=true;else if(a==="--staged")o.staged=true;else if(a==="--last")o.last=true;else if(a==="--commit")o.commit=argv[++i];    else if(a==="--cwd")o.cwd=argv[++i];else if(a==="--fix")o.fix=true;else o._.push(a);}return o;}
 
 export async function main(argv){
   const o=parseArgs(argv);
