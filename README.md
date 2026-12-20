@@ -19,6 +19,7 @@ git clone https://github.com/23wl/vibekit.git && cd vibekit && npm link
 
 ```bash
 vibekit doctor          # project health
+vibekit doctor --fix    # apply suggested fixes automatically
 vibekit check           # safety check code changes
 vibekit check --staged  # check staged changes
 vibekit explain         # explain git changes
