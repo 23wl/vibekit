@@ -45,3 +45,17 @@ test("explain returns a risk level for changes", () => {
   const r = runExplain({ cwd: dir });
   assert.ok(["low","medium","high"].includes(r.risk));
 });
+
+test("doctor --fix creates missing files", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vkfix-"));
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "ft", version: "1.0.0", main: "index.js" }));
+  fs.writeFileSync(path.join(dir, ".env"), "PORT=3000\nSECRET=abc\n");
+  const r = runDoctor({ cwd: dir, fix: true });
+  process.exitCode = 0;
+  assert.equal(r.ok, true);
+  assert.ok(fs.existsSync(path.join(dir, ".gitignore")));
+  assert.ok(fs.existsSync(path.join(dir, "README.md")));
+  assert.ok(fs.existsSync(path.join(dir, ".env.example")));
+  assert.ok(fs.existsSync(path.join(dir, "index.js")));
+  assert.ok(fs.existsSync(path.join(dir, "package-lock.json")));
+});
